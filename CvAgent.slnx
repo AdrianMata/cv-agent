@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CvAgent.Api/CvAgent.Api.csproj" />
+  </Folder>
+</Solution>
