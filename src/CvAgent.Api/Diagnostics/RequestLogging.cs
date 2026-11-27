@@ -9,7 +9,7 @@ public static class RequestLogging
     public static IApplicationBuilder UseResponsesRequestLogging(this IApplicationBuilder app) =>
         app.Use(async (http, next) =>
         {
-            if (http.Request.Path.Value?.EndsWith("/responses", StringComparison.OrdinalIgnoreCase) != true)
+            if (http.Request.Path.StartsWithSegments("/health"))
             {
                 await next();
                 return;
