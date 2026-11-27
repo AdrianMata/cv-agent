@@ -9,10 +9,7 @@ public static class ResponsesEndpoints
 {
     public static IEndpointRouteBuilder MapResponsesEndpoints(this IEndpointRouteBuilder app)
     {
-        // Dos rutas: funciona si se registra la URL base con o sin /v1.
-        foreach (var route in new[] { "/", "/v1", "/responses", "/v1/responses" })
-            app.MapPost(route, HandleAsync).AddEndpointFilter<ApiKeyFilter>();
-
+        app.MapPost("/v1/responses", HandleAsync).AddEndpointFilter<ApiKeyFilter>();
         return app;
     }
 

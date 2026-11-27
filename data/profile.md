@@ -18,6 +18,7 @@ Desarrollador Full Stack con más de 8 años de experiencia construyendo APIs RE
 - Migración de WebJobs a Azure Functions e implementación de pipelines CI/CD con Azure DevOps.
 - Pruebas unitarias y de integración con xUnit; monitoreo en producción con Datadog.
 - Uso de Claude Code CLI para implementación asistida por IA en cuatro productos SaaS: Amonetization, EcomSoftware, ProfitHunter y Progressive Tax Systems.
+- Integración asíncrona entre servicios con Azure Service Bus.
 
 **Stack:** .NET 8, C#, Angular 16–18, Azure (App Services, Functions, Key Vault, Storage, DevOps), Stripe, Shopify GraphQL, Amazon SP API, xUnit, Datadog, Claude Code.
 
