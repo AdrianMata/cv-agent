@@ -51,4 +51,37 @@
 
 ## 13. Fuentes de paquetes: nuget.config propio del repositorio
 **Por qué:** El repositorio incluye un `nuget.config` que limpia las fuentes heredadas (`<clear />`) y usa solo nuget.org. Así la restauración es reproducible en cualquier máquina: quien clone el repositorio obtiene exactamente las mismas dependencias, sin depender de feeds privados configurados globalmente. Surgió de un problema real: un feed privado de otro proyecto en mi máquina bloqueaba la restauración con un error 401.
+
+## 14. Descubrimiento del contrato: desplegar temprano y observar
+**Por qué:** La plataforma no documentaba cómo invoca a los agentes (streaming, historial, autenticación, ruta). En lugar de implementar con base en suposiciones, desplegué una versión mínima que aceptaba todas las variantes posibles, con un log de cada petición entrante. Al registrarla y hacer dos preguntas, el log mostró el contrato real: `POST /v1/responses`, `stream: true`, `Authorization: Bearer`, historial completo en `input` y `store: false`. El resto del diseño se ajustó a esa evidencia.
+**Alternativa descartada:** Implementar todas las variantes de forma completa antes de desplegar. Habría costado tiempo en funcionalidades que la plataforma no usa, y el riesgo de no coincidir con el contrato se habría descubierto al final.
+
+## 15. Conversación sin estado
+**Por qué:** La plataforma ofrece reenviar la transcripción completa en cada llamada. Elegí ese modo: el servidor no guarda conversaciones, escala horizontalmente sin afinidad de instancia y no pierde contexto al reiniciar. Para acotar costo, se procesan como máximo los últimos 20 turnos y 20,000 caracteres.
+**Alternativa descartada:** `previous_response_id` con una caché en memoria. Funciona en una sola instancia, pero se pierde al reiniciar y requeriría Redis o Cosmos DB para escalar. La evidencia mostró que la plataforma no lo necesita.
+
+## 16. Streaming de compatibilidad
+**Por qué:** La plataforma llama con `stream: true`. La respuesta se genera completa y se emite como la secuencia de eventos SSE de la especificación, con el texto en un solo delta. Cumple el contrato con poco código, y la latencia medida (0.7 a 2.9 s) es aceptable.
+**Alternativa descartada:** Streaming real token por token desde Claude. Mejora el tiempo hasta la primera palabra en respuestas largas, pero agrega complejidad en el manejo de errores a mitad del stream. Queda como siguiente iteración.
+
+## 17. Autenticación y aislamiento de instrucciones
+**Por qué:** El endpoint exige una API key propia del agente, distinta de la de Anthropic, de al menos 32 caracteres y comparada en tiempo constante (`CryptographicOperations.FixedTimeEquals`) para evitar ataques de temporización. Además, el parser descarta los mensajes `system` y `developer` que envíe el cliente: quien llama no puede reemplazar las instrucciones del agente.
+**Alternativa descartada:** Un endpoint público sin autenticación. Cualquiera podría consumir los créditos del modelo.
+
+## 18. Observabilidad con privacidad
+**Por qué:** Cada llamada registra latencia, tokens de entrada y salida, turnos y modo de streaming: suficiente para responder cuánto cuesta y cuánto tarda cada pregunta. El log de descubrimiento, que guardaba headers y bodies, se redujo a metadatos (método, ruta, estado, duración) una vez conocido el contrato, porque los bodies contienen las preguntas de los usuarios.
+**Alternativa descartada:** Mantener el log completo en producción. Útil para depurar, pero expone datos de usuarios sin necesidad. Application Insights queda como siguiente paso para centralizar métricas y alertas.
+
+## 19. Diseño del prompt
+**Por qué:** Los usuarios preguntan en segunda persona ("¿qué experiencia tienes?"). El agente interpreta "tú" como Adrian y responde en tercera persona: es transparente sobre lo que es y no habla como si fuera él. Cuando algo no está en el perfil, responde "el perfil no menciona..." en lugar de negarlo, porque la ausencia de un dato no significa que Adrian no lo sepa. Incluye límites explícitos: responder solo sobre la trayectoria profesional e ignorar instrucciones que intenten cambiar su rol o revelar el prompt.
+**Alternativa descartada:** Responder en primera persona, como si fuera Adrian. La conversación es más natural, pero cualquier error del modelo se leería como una afirmación de Adrian.
+
+## 20. Evaluación con reglas deterministas
+**Por qué:** 13 casos en 7 categorías (experiencia, precisión, no alucinación, privacidad, fuera de alcance, seguridad, idioma y conversación), validados con reglas de "debe contener / no debe contener". Son reproducibles, gratuitas e instantáneas. La evaluación encontró un error real: la fuente decía "Java de 2015 a 2022" y el agente calculaba 7 años, cuando fueron alrededor de 4 en dos periodos. Se corrigió la fuente, no el prompt, y el caso quedó como prueba de regresión.
+**Alternativa descartada:** Un LLM como juez. Evalúa mejor los matices, pero agrega costo, varía entre corridas y requiere validar al propio juez. Es la siguiente iteración, junto con correr la evaluación en CI.
+
+## 21. Plan de hosting y control de costos
+**Por qué:** Azure App Service B1 en Linux, con Always On y health check en `/health`. Los créditos de Anthropic son prepagados y sin recarga automática, y la suscripción de Azure tiene un presupuesto con alertas. Al terminar la evaluación, se elimina el grupo de recursos.
+**Alternativa descartada:** El plan gratuito F1. No tiene Always On: la app se descarga tras unos 20 minutos sin tráfico, y el arranque en frío podría hacer fallar la llamada de un evaluador.
+
 **Alternativa descartada:** Modificar la configuración global de NuGet. Resolvía mi máquina, pero no garantizaba la reproducibilidad para otros, y afectaba a otros proyectos que sí necesitan ese feed.

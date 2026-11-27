@@ -83,10 +83,10 @@ Aplicación móvil en Kotlin con Jetpack Compose y Material Design 3. Incluye li
 
 ### Trayectoria por tecnología
 - **.NET / C#:** desde 2015, de forma continua.
-- **Java:** de 2015 a 2022 (Fundación IMSS y Softtek para Banorte).
-- **Angular:** desde 2018 (Grupo Salinas y empleo actual).
-- **Oracle:** de 2018 a 2022 (Grupo Salinas y Softtek para Banorte).
-- **Azure:** desde 2022, en el empleo actual.
+- **Java:** julio 2015 – diciembre 2016 (Fundación IMSS) y octubre 2019 – agosto 2022 (Softtek para Banorte). Alrededor de 4 años en total.
+- **Angular:** octubre 2018 – octubre 2019 (Grupo Salinas) y agosto 2022 – actualidad (789). Alrededor de 5 años en total.
+- **Oracle:** octubre 2018 – agosto 2022 (Grupo Salinas y Softtek para Banorte).
+- **Azure:** desde agosto 2022, en el empleo actual.
 - **IA Generativa / Claude:** en uso activo en el empleo actual y en proyectos propios.
 
 ## Sectores
