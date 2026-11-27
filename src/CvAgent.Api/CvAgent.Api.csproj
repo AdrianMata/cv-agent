@@ -10,5 +10,8 @@
 	  <None Include="..\..\data\profile.md" Link="Data\profile.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest">		  
 	  </None>
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Anthropic" Version="13.14.0" />
+  </ItemGroup>
 
 </Project>
