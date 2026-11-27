@@ -36,3 +36,19 @@
 **Por qué:** La API key de Anthropic nunca vive en el repositorio. En desarrollo se guarda con user-secrets, que la almacena en el perfil del usuario, fuera de la carpeta del proyecto. En Azure se define como App Setting. El código lee la misma clave de configuración (Anthropic:ApiKey) en ambos entornos, sin cambios entre ellos. La configuración que no es secreta, como el modelo, sí vive en appsettings.json y se versiona.
 **Control de costos:** La cuenta de Anthropic opera con créditos prepagados y sin recarga automática, por lo que el gasto máximo está acotado al saldo cargado, incluso si la key se filtrara.
 **Alternativa descartada:** Guardar la key en appsettings.json o en un archivo .env. Basta un commit descuidado para exponerla en un repositorio público. Azure Key Vault sería la opción para un entorno productivo con rotación de secretos, pero para este alcance App Settings ofrece el mismo aislamiento con menos infraestructura.
+
+## 10. Integración con el LLM: SDK oficial de Anthropic para C#
+**Por qué:** El paquete oficial `Anthropic` (NuGet) ofrece request y response tipados, manejo de errores con excepciones específicas y mantenimiento por parte del proveedor. Reduce el código propio a la lógica del agente. Como el SDK está en beta y su API puede cambiar entre versiones, la versión queda fijada en el `.csproj` y se actualiza de forma deliberada, no automática.
+**Alternativa descartada:** HttpClient con JSON armado a mano. Da control total del protocolo, pero implica más código que mantener y más puntos de error, sin beneficio para este alcance. También se descartaron paquetes comunitarios con nombres similares (Anthropic.SDK, versiones 3.x de Anthropic), por no ser oficiales.
+
+## 11. Carga del perfil: singleton inicializado al arrancar
+**Por qué:** El perfil no cambia mientras la aplicación corre, así que se lee una sola vez. La carga se fuerza al iniciar la aplicación: si el archivo falta o está vacío, el servicio no arranca. El error aparece en el despliegue, no en la primera pregunta de un usuario. Junto con la copia obligatoria definida en el `.csproj`, que falla al compilar si el archivo no existe, el perfil queda protegido en dos capas: compilación y arranque.
+**Alternativa descartada:** Leer el archivo en cada request. Permite ver cambios sin reiniciar, pero agrega I/O innecesario en cada llamada y retrasa la detección de un despliegue incompleto hasta que alguien pregunta.
+
+## 12. Abstracción del agente: interfaz ICvAgent
+**Por qué:** El endpoint depende de la interfaz `ICvAgent`, no de Claude. La implementación `ClaudeCvAgent` encapsula todo lo específico del proveedor. Cambiar de modelo es configuración; cambiar de proveedor es una nueva implementación registrada en un solo lugar, sin tocar endpoints ni contratos. También permite probar los endpoints con una implementación simulada, sin llamar al LLM ni generar costo.
+**Alternativa descartada:** Llamar al SDK directamente desde el endpoint. Es más corto, pero acopla la capa HTTP con el proveedor de IA y obliga a llamar al LLM en cada prueba.
+
+## 13. Fuentes de paquetes: nuget.config propio del repositorio
+**Por qué:** El repositorio incluye un `nuget.config` que limpia las fuentes heredadas (`<clear />`) y usa solo nuget.org. Así la restauración es reproducible en cualquier máquina: quien clone el repositorio obtiene exactamente las mismas dependencias, sin depender de feeds privados configurados globalmente. Surgió de un problema real: un feed privado de otro proyecto en mi máquina bloqueaba la restauración con un error 401.
+**Alternativa descartada:** Modificar la configuración global de NuGet. Resolvía mi máquina, pero no garantizaba la reproducibilidad para otros, y afectaba a otros proyectos que sí necesitan ese feed.
